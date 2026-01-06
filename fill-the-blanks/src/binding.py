@@ -32,8 +32,17 @@ input.ftb {
     padding: 3px;    
     margin: 2px;
 }
+input.ftb-xs {
+    width: 40px;
+}
+input.ftb-sm {
+    width: 80px;
+}
 input.ftb-md {
-    width: 150px;
+    width: 160px;
+}
+input.ftb-lg {
+    width: 240px;
 }
 input.st-incomplete {
     background-color: #FFFF77;
