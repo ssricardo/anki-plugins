@@ -117,6 +117,46 @@ function enableAsianChars() {
     asianCharsEnabled = true;
 }
 
+// --------------- AutoGrow Input Box as you type ------------------
+
+const autoGrow = (() => {
+    const measurer = document.createElement("span");
+    measurer.style.position = "absolute";
+    measurer.style.visibility = "hidden";
+    measurer.style.whiteSpace = "pre";
+    document.body.appendChild(measurer);
+
+    function measure(input, text) {
+        const style = window.getComputedStyle(input);
+        measurer.style.font = style.font;
+        measurer.textContent = text || "";
+        return measurer.offsetWidth;
+    }
+
+    function attach(input) {
+        // This width is set by a css class, e.g., ftb-lg, defined in handler.py
+        const baseWidth = input.offsetWidth;
+
+        input.dataset.baseWidth = baseWidth;
+        input.style.width = baseWidth + "px";
+
+        input.addEventListener("input", () => {
+            const typedWidth = measure(input, input.value);
+
+            // Adjust input box width based on typed content
+            if (typedWidth >= baseWidth) {
+                input.style.maxWidth = typedWidth + "px";
+                input.style.width = typedWidth + "px";
+            } else {
+                input.style.maxWidth = baseWidth + "px";
+                input.style.width = baseWidth + "px";
+            }
+        });
+    }
+
+    return { attach };
+})();
+
 // ------------------------------------
 
 function focusOnFirst() {
@@ -130,9 +170,12 @@ function focusOnFirst() {
 }
 
 function setUpFillBlankListener(expected, typeAnsIndex) {
+    const input = document.getElementById(`typeans${typeAnsIndex}`);
     const eventType = (asianCharsEnabled) ? "input" : "keyup"
     document.getElementById(`typeans${typeAnsIndex}`).addEventListener(eventType,
       (evt) => checkFieldValue(expected, typeAnsIndex, evt))
+
+    autoGrow.attach(input);
 
     // add extra event for Enter key
     if (eventType === "input") {
