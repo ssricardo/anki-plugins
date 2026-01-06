@@ -172,14 +172,14 @@ function focusOnFirst() {
 function setUpFillBlankListener(expected, typeAnsIndex) {
     const input = document.getElementById(`typeans${typeAnsIndex}`);
     const eventType = (asianCharsEnabled) ? "input" : "keyup"
-    document.getElementById(`typeans${typeAnsIndex}`).addEventListener(eventType,
+    input.addEventListener(eventType,
       (evt) => checkFieldValue(expected, typeAnsIndex, evt))
 
     autoGrow.attach(input);
 
     // add extra event for Enter key
     if (eventType === "input") {
-        document.getElementById(`typeans${typeAnsIndex}`).addEventListener("keyup", (evt) => {
+        input.addEventListener("keyup", (evt) => {
             if (window.event.keyCode === 13) {
                 pycmd("ans");
             }
