@@ -45,7 +45,7 @@ input.ftb-lg {
     width: 240px;
 }
 input.ftb-xl {
-    width: 240px;
+    width: 320px;
 }
 input.st-incomplete {
     background-color: #FFFF77;
