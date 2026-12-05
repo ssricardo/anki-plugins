@@ -10,6 +10,47 @@ class Const:
     CLEAR = 3
 
 
+# AnkiWeb ids of the published add-ons. Installing into the store folder
+# keeps a single active copy in Anki (the one already registered) and
+# preserves its meta.json. Unknown ids fall back to a name-based folder.
+ADDON_IDS = {
+    'schedule-priority': '580930132',
+    'words-shuffler': '1190756458',
+    'anki-markdown': '1259478414',
+    'fill-the-blanks': '1933645497',
+}
+
+IGNORE_PATTERNS = ('tests', 'doc', '*_test*', '__pycache__')
+
+
+def _anki_addons_dir() -> str:
+    """Anki's add-ons folder for the current platform.
+    Set the ANKI_ADDONS_DIR environment variable to override it."""
+    override = os.environ.get('ANKI_ADDONS_DIR')
+    if override:
+        return override
+
+    home = os.path.expanduser('~')
+    if sys.platform.startswith('darwin'):
+        return os.path.join(home, 'Library', 'Application Support', 'Anki2', 'addons21')
+    if sys.platform.startswith('win'):
+        appdata = os.environ.get('APPDATA') or os.path.join(home, 'AppData', 'Roaming')
+        return os.path.join(appdata, 'Anki2', 'addons21')
+
+    xdg_data = os.environ.get('XDG_DATA_HOME') or os.path.join(home, '.local', 'share')
+    return os.path.join(xdg_data, 'Anki2', 'addons21')
+
+
+def _legacy_dir(addon: str, addons_dir: str) -> str:
+    return os.path.join(addons_dir, addon.replace('-', '_'))
+
+
+def _install_dir(addon: str, addons_dir: str) -> str:
+    addon_id = ADDON_IDS.get(addon)
+    if addon_id:
+        return os.path.join(addons_dir, addon_id)
+    return _legacy_dir(addon, addons_dir)
+
 
 if __name__ == '__main__':
     addonIndex = None
@@ -19,7 +60,7 @@ if __name__ == '__main__':
     acceptedArgs = ('-source', '-dist', '-dev', '-clear')
     existingAddons = ('schedule-priority', 'words-shuffler', 'anki-markdown', 'fill-the-blanks')
 
-    print('====================== Building RSS Addon =====================')
+    print('====================== Building Anki Addon =====================')
 
     for index, value in enumerate(sys.argv):
         if value not in acceptedArgs:
@@ -37,24 +78,19 @@ if __name__ == '__main__':
                 print('Already set to dist mode. Ignoring -dev')
             else:
                 mode = Const.ANKI
-                target = '/home/ricardo/.local/share/Anki2/addons21'  # os.environ['anki_addon']
+                target = _anki_addons_dir()
         elif value == acceptedArgs[3]:  # clear
             mode = Const.CLEAR
-            target = './dist'  # os.environ['anki_addon']
+            target = _anki_addons_dir()
 
     # -----------------------------------------------------------
 
     if not addonIndex:
-
         print('Choose an addon to be processed ===============================')
-
         for index, name in enumerate(existingAddons):
             print('{} - {}'.format(index + 1, name))
-
         print('-' * 60)
-
         addonIndex = int(input('> '))
-
         if not addonIndex or addonIndex > len(existingAddons):
             raise IOError('It was not possible to determine a valid addon as input')
 
@@ -70,31 +106,55 @@ if __name__ == '__main__':
         if os.path.exists('dist'):
             print('Cleaning dist directory')
             shutil.rmtree('dist/')
-
         print('Copying files')
         shutil.copytree(currentDir + '/' + addon.replace('_', '-'), './dist',
-                        ignore=shutil.ignore_patterns('tests', 'doc', '*_test*', '__pycache__'))
-
+                        ignore=shutil.ignore_patterns(*IGNORE_PATTERNS))
         print('Creating binary')
-        shutil.make_archive('dist/' + addon, format='zip',
-                            root_dir='dist/src')
+        shutil.make_archive('dist/' + addon, format='zip', root_dir='dist/src')
 
     # copies to anki's addon folder - test integrated
     elif mode == Const.ANKI:
-        if os.path.exists(target + '/' + addon.replace('-', '_')):
-            print('Removing old files: {}'.format(target + '/' + addon))
-            shutil.rmtree(target + '/' + addon.replace('-', '_'))
+        dest = _install_dir(addon, target)
+        preserved_meta = None
+        if os.path.isdir(dest):
+            meta_path = os.path.join(dest, 'meta.json')
+            if os.path.isfile(meta_path):
+                with open(meta_path, 'rb') as meta_file:
+                    preserved_meta = meta_file.read()
+            print('Removing old files: {}'.format(dest))
+            shutil.rmtree(dest)
+
+        legacy = _legacy_dir(addon, target)
+        if os.path.normpath(legacy) != os.path.normpath(dest) and os.path.isdir(legacy):
+            print('WARNING: a leftover dev copy exists at {} -'
+                  ' remove it with: python3 build.py -source <n> -clear'.format(legacy))
 
         print('Copying files to anki directory')
-        addonRoot = currentDir + '/' + addon
-        shutil.copytree(addonRoot + '/src', target + '/' + addon.replace('-', '_'),
-                        ignore=shutil.ignore_patterns('tests', 'doc', '*_test*', '__pycache__'))
+        shutil.copytree(os.path.join(currentDir, addon, 'src'), dest,
+                        ignore=shutil.ignore_patterns(*IGNORE_PATTERNS))
+
+        if preserved_meta is not None:
+            with open(os.path.join(dest, 'meta.json'), 'wb') as meta_file:
+                meta_file.write(preserved_meta)
+            print('Preserved existing meta.json')
+        else:
+            with open(os.path.join(dest, 'meta.json'), 'w') as meta_file:
+                meta_file.write('{"name": "%s", "disabled": false}' % addon.replace('-', ' ').title())
+            print('Created default meta.json')
+
+        print('Installed at: {}'.format(dest))
 
     # Deletes from anki addons
     elif mode == Const.CLEAR:
-        if os.path.exists(target + '/' + addon):
-            print('Removing old files: {}'.format(target + '/' + addon))
-            shutil.rmtree(target + '/' + addon)
-            os.remove(target + '/' + addon + '.py')
-        else:
-            print('Addon was not found on the target path: {}'.format(target + '/' + addon + '.py'))
+        removed = False
+        for dest in (_install_dir(addon, target), _legacy_dir(addon, target)):
+            if os.path.isdir(dest):
+                print('Removing old files: {}'.format(dest))
+                shutil.rmtree(dest)
+                removed = True
+        old_single_file = os.path.join(target, addon + '.py')
+        if os.path.isfile(old_single_file):
+            os.remove(old_single_file)
+            removed = True
+        if not removed:
+            print('Addon was not found on the target path: {}'.format(target))
