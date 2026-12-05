@@ -120,9 +120,12 @@ def _get_length_class(text: str, hint: str):
         return "ftb-xs"
     elif size <= 10:
         return "ftb-sm"
-    elif size > 20:
+    elif size <= 20:
+        return "ftb-md"
+    elif size <= 30:
         return "ftb-lg"
-    return "ftb-md"
+    else:
+        return "ftb-xl"
 
 
 def on_show_question():
