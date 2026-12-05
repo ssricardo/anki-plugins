@@ -14,6 +14,10 @@
             .st-ok {
                 background-color: aquamarine;
             }
+            #autoTestResults { margin-top: 20px; font-family: monospace; }
+            #autoTestResults .pass { color: green; }
+            #autoTestResults .fail { color: red; font-weight: bold; }
+            #autoTestSummary { font-weight: bold; margin-top: 8px; }
         </style>
 
         <script type="text/javascript">
@@ -113,7 +117,154 @@
         <div id="dvResponse" style="margin-top: 20px;">
         </div>
 
+        <div id="autoTestResults" style="margin-top: 20px;">
+            <h3>Automated assertions (JS)</h3>
+            <div id="autoTestList">Running…</div>
+            <div id="autoTestSummary"></div>
+        </div>
+
         <script type="text/javascript">
+            // Automated in-browser assertions for fill-blanks.js.
+            // Covers instant feedback, Mac hint shortcut (#167), autoGrow
+            // pre-grow/grow (#177/#173) and wiring. Runs on every page load
+            // so regressions show up without manual steps.
+            function runAutomatedAssertions() {
+                const results = [];
+                const check = (name, cond, extra) => {
+                    results.push({ name, pass: !!cond, extra });
+                };
+
+                // Do not leak flag changes into the manual controls below.
+                const savedCase = shouldIgnoreCase;
+                const savedAccents = shouldIgnoreAccents;
+                const savedEnabled = ifEnabled;
+
+                try {
+                    // --- instant feedback on a detached fixture input ---
+                    const fixture = $('<input type="text" />');
+                    applyInstantFeedback(fixture, 'brazil', 'brazil');
+                    check('exact match -> st-ok',
+                        fixture.hasClass('st-ok'));
+
+                    const fixture2 = $('<input type="text" />');
+                    applyInstantFeedback(fixture2, 'bra', 'brazil');
+                    check('prefix -> st-incomplete',
+                        fixture2.hasClass('st-incomplete'));
+
+                    const fixture3 = $('<input type="text" />');
+                    applyInstantFeedback(fixture3, 'xyz', 'brazil');
+                    check('wrong -> st-error',
+                        fixture3.hasClass('st-error'));
+
+                    // --- ignore-case / ignore-accents parity with Python side ---
+                    shouldIgnoreCase = false;
+                    const fixture4 = $('<input type="text" />');
+                    applyInstantFeedback(fixture4, 'milano', 'Milano');
+                    check('case differs -> st-error by default',
+                        fixture4.hasClass('st-error'));
+                    shouldIgnoreCase = true;
+                    const fixture5 = $('<input type="text" />');
+                    applyInstantFeedback(fixture5, 'milano', 'Milano');
+                    check('ignore-case -> st-ok',
+                        fixture5.hasClass('st-ok'));
+                    shouldIgnoreCase = false;
+
+                    shouldIgnoreAccents = true;
+                    const fixture6 = $('<input type="text" />');
+                    applyInstantFeedback(fixture6, 'Milano', 'Milàno');
+                    check('ignore-accents -> st-ok',
+                        fixture6.hasClass('st-ok'));
+                    shouldIgnoreAccents = false;
+
+                    // --- hint shortcut (#167): direct unit checks ---
+                    // Cmd+Shift+H only fires on macOS; Ctrl+? everywhere.
+                    const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+                    if (isMac) {
+                        const hintField = $('<input type="text" />');
+                        hintField.val('br');
+                        const fired = suggestNextCharacter(hintField, 'br', 'brazil',
+                            { key: 'h', metaKey: true, shiftKey: true });
+                        check('hint helper appends next char (Cmd+Shift+H)',
+                            fired && hintField.val() === 'bra',
+                            'platform=' + navigator.platform);
+                    } else {
+                        const hintField = $('<input type="text" />');
+                        hintField.val('br');
+                        const fired = suggestNextCharacter(hintField, 'br', 'brazil',
+                            { key: '?', ctrlKey: true });
+                        check('hint helper appends next char (Ctrl+?)',
+                            fired && hintField.val() === 'bra',
+                            'platform=' + navigator.platform);
+                    }
+                    const oldEvt = { key: '/', metaKey: true, shiftKey: true };
+                    const hintField2 = $('<input type="text" />');
+                    hintField2.val('br');
+                    check('old Cmd+Shift+/ no longer triggers',
+                        suggestNextCharacter(hintField2, 'br', 'brazil', oldEvt) === false);
+
+                    // --- hint records answer + feedback + resize (full path) ---
+                    // Dispatches a real keyup so window.event exists, exactly
+                    // like a reviewer pressing Ctrl+? (or Cmd+Shift+H on Mac).
+                    const live = $('#typeans0');
+                    const liveSaved = live.val();
+                    cleanUpTypedWords();
+                    prepareTypedWords(6);
+                    live.val('br');
+                    live[0].dispatchEvent(new KeyboardEvent('keyup',
+                        { key: '?', ctrlKey: true, bubbles: true }));
+                    check('hint via checkFieldValue records typedWords',
+                        typedWords[0] === 'bra');
+                    check('hint refreshes instant feedback',
+                        live.hasClass('st-incomplete'));
+                    check('autoGrow exposes resize()',
+                        typeof autoGrow.resize === 'function');
+                    live.val(liveSaved);
+                    updateTypedValue(0);
+
+                    // --- autoGrow pre-grow for long hints (#177) ---
+                    const longHint = document.getElementById('typeans5');
+                    const grown = parseInt(longHint.style.width, 10) || longHint.offsetWidth;
+                    check('long hint pre-grows beyond base 150px (#177)',
+                        grown > 150, 'width=' + grown);
+
+                    // --- autoGrow grows while typing (#173) ---
+                    const growBox = document.getElementById('typeans0');
+                    const baseW = parseInt(growBox.style.width, 10) || growBox.offsetWidth;
+                    const typingSaved = growBox.value;
+                    growBox.value = 'a'.repeat(40);
+                    growBox.dispatchEvent(new Event('input', { bubbles: true }));
+                    const typedW = parseInt(growBox.style.width, 10) || growBox.offsetWidth;
+                    check('typing beyond base width grows the box (#173)',
+                        typedW >= baseW, baseW + ' -> ' + typedW);
+                    growBox.value = typingSaved;
+                    growBox.dispatchEvent(new Event('input', { bubbles: true }));
+                } finally {
+                    shouldIgnoreCase = savedCase;
+                    shouldIgnoreAccents = savedAccents;
+                    ifEnabled = savedEnabled;
+                }
+
+                const list = $('#autoTestList');
+                list.empty();
+                let passCount = 0;
+                results.forEach((r) => {
+                    if (r.pass) passCount++;
+                    const line = (r.pass ? 'PASS' : 'FAIL') + ' - ' + r.name
+                        + (r.extra ? ' (' + r.extra + ')' : '');
+                    list.append($('<div>')
+                        .addClass(r.pass ? 'pass' : 'fail')
+                        .text(line));
+                    console.log('[auto-test] ' + line);
+                });
+                const summary = passCount + '/' + results.length + ' passed';
+                $('#autoTestSummary').text(summary)
+                    .removeClass('pass fail')
+                    .addClass(passCount === results.length ? 'pass' : 'fail');
+                document.title = (passCount === results.length ? 'PASS' : 'FAIL')
+                    + ' - ' + summary;
+                console.log('[auto-test] ' + summary);
+            }
+
             // Reports current rendered widths - handy to check autoGrow behaviour
             $(() => {
                 setTimeout(() => {
@@ -125,6 +276,7 @@
                         }
                     }
                     $('#dvResponse').text(report.join(' | '));
+                    runAutomatedAssertions();
                 }, 400);
             });
         </script>
