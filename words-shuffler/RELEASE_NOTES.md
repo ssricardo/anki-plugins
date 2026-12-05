@@ -2,14 +2,10 @@
 
 **1.3** | 05/12/2026
 
-* No more forced line breaks: `[[ws::]]` areas now flow inline with the surrounding text, on both question and answer sides (thanks @apexlegends4774-dev)
-* Colored feedback on _Show Answer_ (thanks @Damaskox, @apexlegends4774-dev)
-  * all words in the correct order: green text with a check icon in the end
-  * otherwise: general orange, with each misplaced word highlighted in bold red
-* Feedback is matched to its own sentence (by content, not by order), so answer templates that show fields in a different order - or extra shuffled areas absent from the question - no longer shift feedback onto the wrong sentence
-* New `feedbackLineBreak` setting: `auto` (default - new line only when the sentence ends its text), `true`/`yes` (always a new line) or `false`/`no` (same line) between a sentence and its correction
-* Original sentence is safely embedded (quotes in the text no longer break the hidden reference value)
-* Fix passing results between review pages (proper JS string escaping)
+* **Colored feedback on _Show Answer_** - whole sentence in the right order: shown in green with a check icon; otherwise: general orange, with misplaced words in **bold red** (thanks @Damaskox, @apexlegends4774-dev)
+* **No more forced line breaks** - `[[ws::]]` areas now flow inline with the surrounding text, on both question and answer sides (thanks @apexlegends4774-dev)
+* **New `feedbackLineBreak` option** (`auto` / `yes` / `no`) - controls the line break between a sentence and its correction; default (`auto`): new line only when the sentence ends its text
+* Robustness fixes - quotes in sentences no longer break the comparison; feedback is always attached to its own sentence (even when the answer template shows fields in another order); results are passed safely between review pages
 
 **1.2** | 30/03/2021
 
