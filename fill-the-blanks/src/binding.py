@@ -116,6 +116,9 @@ def wrapInitWeb(anki_mw, fn):
         if ConfigService.read(ConfigKey.IGNORE_ACCENTS, bool):
             anki_mw.reviewer.web.eval('ignoreAccentsOnFeedback();')
 
+        if ConfigService.read(ConfigKey.IGNORE_WHITESPACE, bool):
+            anki_mw.reviewer.web.eval('ignoreExtraWhitespaceOnFeedback();')
+
         if ConfigService.read(ConfigKey.ASIAN_CHARS, bool):
             print('Enabling experimental Asian Chars mode')
             anki_mw.reviewer.web.eval('enableAsianChars();')
@@ -128,6 +131,7 @@ def _setup_anki_integration():
     AnkiInterface.strip_HTML = strip_html
     FieldsContext.ignore_case = ConfigService.read(ConfigKey.IGNORE_CASE, bool)
     FieldsContext.ignore_accents = ConfigService.read(ConfigKey.IGNORE_ACCENTS, bool)
+    FieldsContext.ignore_whitespace = ConfigService.read(ConfigKey.IGNORE_WHITESPACE, bool)
 
     hooks.field_filter.append(addon_field_filter)
     addHook("showQuestion", on_show_question)

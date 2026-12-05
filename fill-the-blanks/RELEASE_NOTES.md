@@ -127,3 +127,4 @@
 * Clearing a field now records the empty answer (previously the previous value could still be submitted)
 * Answer side grades against the same cleaned reference used while typing, instead of re-reading the rendered card text - fixes correct answers marked wrong when the cloze content is formatted (bold/italic, `&nbsp;`, zero-width space) (issue #169)
 * `feedback-ignore-accents` now also applies to the answer-side check, matching the instant feedback (previously only case was considered there)
+* New configuration `feedback-ignore-extra-whitespace`: consecutive spaces/tabs are collapsed into a single space before comparing, both while typing and on the answer side (strict by default) (issue #142)

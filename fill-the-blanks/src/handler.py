@@ -31,6 +31,7 @@ currentLocation = os.path.dirname(os.path.realpath(__file__))
 class FieldsContext:
     ignore_case = False
     ignore_accents = False
+    ignore_whitespace = False
     currentFirst = None
     entry_number = 0
     answers: list = list()
@@ -192,7 +193,8 @@ def _format_field_result(given: str, expected: str) -> BeautifulSoup:
     expected = expected.strip()
 
     # Mirrors the JS-side comparison (fill-blanks.js / applyInstantFeedback):
-    # optional case folding, then optional accent stripping, one equality check
+    # optional case folding, then optional accent stripping, then optional
+    # whitespace collapsing, one equality check
     given_comparison = given
     expected_comparison = expected
     if FieldsContext.ignore_case:
@@ -201,6 +203,9 @@ def _format_field_result(given: str, expected: str) -> BeautifulSoup:
     if FieldsContext.ignore_accents:
         given_comparison = _strip_accents(given_comparison)
         expected_comparison = _strip_accents(expected_comparison)
+    if FieldsContext.ignore_whitespace:
+        given_comparison = _collapse_extra_whitespace(given_comparison)
+        expected_comparison = _collapse_extra_whitespace(expected_comparison)
 
     if given_comparison == expected_comparison:
         return BeautifulSoup("<span class='cloze st-ok'>%s</span>" % html.escape(expected), "html.parser")
@@ -216,6 +221,12 @@ def _strip_accents(text: str) -> str:
     return "".join(
         ch for ch in unicodedata.normalize("NFD", text)
         if not ("\u0300" <= ch <= "\u036f"))
+
+
+def _collapse_extra_whitespace(text: str) -> str:
+    """Collapses consecutive spaces/tabs into a single space, for comparison
+    only - same rule as the JS side (issue #142)."""
+    return re.sub(r"[ \t]+", " ", text)
 
 
 def getTypedAnswer(_old):

@@ -20,6 +20,7 @@ class ConfigKey:
     FEEDBACK_ENABLED = 'feedback-enabled'
     IGNORE_CASE = 'feedback-ignore-case'
     IGNORE_ACCENTS = 'feedback-ignore-accents'
+    IGNORE_WHITESPACE = 'feedback-ignore-extra-whitespace'
     ASIAN_CHARS = 'experimental-asian-chars'
 
 # ------------------------------ Service class --------------------------
@@ -29,6 +30,7 @@ DEFAULT_CONFIG = {
     ConfigKey.FEEDBACK_ENABLED: True,
     ConfigKey.IGNORE_CASE: False,
     ConfigKey.IGNORE_ACCENTS: False,
+    ConfigKey.IGNORE_WHITESPACE: False,
     ConfigKey.ASIAN_CHARS: False,
 }
 

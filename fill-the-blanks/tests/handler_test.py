@@ -228,6 +228,31 @@ def test_field_result_ignore_case_and_accents():
     FieldsContext.ignore_accents = False
 
 
+def test_field_result_strict_whitespace_by_default():
+    result = _format_field_result('her  shoes', 'her shoes')
+    assert 'st-error' in str(result)
+
+
+def test_field_result_ignore_extra_whitespace():
+    FieldsContext.ignore_whitespace = True
+    result = _format_field_result('her  shoes\t and  coat', 'her shoes and coat')
+    assert 'st-ok' in str(result)
+    assert 'st-error' not in str(result)
+    FieldsContext.ignore_whitespace = False
+
+
+def test_field_result_all_leniencies_combined():
+    FieldsContext.ignore_case = True
+    FieldsContext.ignore_accents = True
+    FieldsContext.ignore_whitespace = True
+    result = _format_field_result('HER  SHOES', 'her shoes')
+    assert 'st-ok' in str(result)
+    assert 'st-error' not in str(result)
+    FieldsContext.ignore_case = False
+    FieldsContext.ignore_accents = False
+    FieldsContext.ignore_whitespace = False
+
+
 def test_multiple_with_hint():
     data = """
 Probleme mit der Sprache -&gt;&gt; <span class="cloze" data-cloze="Probleme" data-ordinal="1">[Pro...]</span> <span class="cloze-inactive" data-ordinal="2">mit</span> <span class="cloze" data-cloze="der" data-ordinal="1">[de...]</sp

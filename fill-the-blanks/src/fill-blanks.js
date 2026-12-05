@@ -1,6 +1,7 @@
 let ifEnabled = true;
 let shouldIgnoreCase = false;
 let shouldIgnoreAccents = false;
+let shouldIgnoreWhitespace = false;
 let asianCharsEnabled = false;
 var typedWords = [];
 
@@ -55,6 +56,13 @@ function applyInstantFeedback(field, current, reference) {
     if (shouldIgnoreAccents) {
         current = current.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         reference = reference.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
+    if (shouldIgnoreWhitespace) {
+        // Same rule as the Python side (_format_field_result): collapse
+        // consecutive spaces/tabs into one space before comparing (issue #142)
+        current = current.replace(/[ \t]+/g, " ");
+        reference = reference.replace(/[ \t]+/g, " ");
     }
 
     if (current == reference) {
@@ -127,6 +135,10 @@ function ignoreCaseOnFeedback() {
 
 function ignoreAccentsOnFeedback() {
     shouldIgnoreAccents = true;
+}
+
+function ignoreExtraWhitespaceOnFeedback() {
+    shouldIgnoreWhitespace = true;
 }
 
 function enableAsianChars() {
