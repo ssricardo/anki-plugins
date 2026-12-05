@@ -10,9 +10,8 @@ class Const:
     CLEAR = 3
 
 
-# AnkiWeb ids of the published add-ons. Installing into the store folder
-# keeps a single active copy in Anki (the one already registered) and
-# preserves its meta.json. Unknown ids fall back to a name-based folder.
+# AnkiWeb ids of the published add-ons, used only to point at the live store
+# copy in messages - this script never installs into or modifies it.
 ADDON_IDS = {
     'schedule-priority': '580930132',
     'words-shuffler': '1190756458',
@@ -112,22 +111,18 @@ if __name__ == '__main__':
         print('Creating binary')
         shutil.make_archive('dist/' + addon, format='zip', root_dir='dist/src')
 
-    # copies to anki's addon folder - test integrated
+    # copies to anki's addon folder as a DEV copy, side by side with the
+    # live (store) copy, so the two can be toggled in Anki's add-on manager
     elif mode == Const.ANKI:
-        dest = _install_dir(addon, target)
+        dest = _legacy_dir(addon, target)
         preserved_meta = None
         if os.path.isdir(dest):
             meta_path = os.path.join(dest, 'meta.json')
             if os.path.isfile(meta_path):
                 with open(meta_path, 'rb') as meta_file:
                     preserved_meta = meta_file.read()
-            print('Removing old files: {}'.format(dest))
+            print('Removing old dev files: {}'.format(dest))
             shutil.rmtree(dest)
-
-        legacy = _legacy_dir(addon, target)
-        if os.path.normpath(legacy) != os.path.normpath(dest) and os.path.isdir(legacy):
-            print('WARNING: a leftover dev copy exists at {} -'
-                  ' remove it with: python3 build.py -source <n> -clear'.format(legacy))
 
         print('Copying files to anki directory')
         shutil.copytree(os.path.join(currentDir, addon, 'src'), dest,
@@ -136,25 +131,33 @@ if __name__ == '__main__':
         if preserved_meta is not None:
             with open(os.path.join(dest, 'meta.json'), 'wb') as meta_file:
                 meta_file.write(preserved_meta)
-            print('Preserved existing meta.json')
+            print('Preserved dev meta.json (enabled/disabled state kept)')
         else:
+            dev_name = addon.replace('-', ' ').title() + ' (DEV)'
+            # starts disabled: the live copy stays active until the user
+            # deliberately switches the two in Anki's add-on manager
             with open(os.path.join(dest, 'meta.json'), 'w') as meta_file:
-                meta_file.write('{"name": "%s", "disabled": false}' % addon.replace('-', ' ').title())
-            print('Created default meta.json')
+                meta_file.write('{"name": "%s", "disabled": true}' % dev_name)
+            print('Created default meta.json: {} (disabled)'.format(dev_name))
 
-        print('Installed at: {}'.format(dest))
+        live_dir = _install_dir(addon, target)
+        if os.path.normpath(live_dir) != os.path.normpath(dest) and os.path.isdir(live_dir):
+            print('Live (store) copy, left untouched: {}'.format(live_dir))
+            print('NOTE: keep exactly one of the two enabled - toggle in Tools > Add-ons')
 
-    # Deletes from anki addons
+        print('Dev copy installed at: {}'.format(dest))
+
+    # Deletes the dev copy from anki addons (never touches the live one)
     elif mode == Const.CLEAR:
+        dest = _legacy_dir(addon, target)
         removed = False
-        for dest in (_install_dir(addon, target), _legacy_dir(addon, target)):
-            if os.path.isdir(dest):
-                print('Removing old files: {}'.format(dest))
-                shutil.rmtree(dest)
-                removed = True
+        if os.path.isdir(dest):
+            print('Removing dev files: {}'.format(dest))
+            shutil.rmtree(dest)
+            removed = True
         old_single_file = os.path.join(target, addon + '.py')
         if os.path.isfile(old_single_file):
             os.remove(old_single_file)
             removed = True
         if not removed:
-            print('Addon was not found on the target path: {}'.format(target))
+            print('Dev copy was not found at: {}'.format(dest))
