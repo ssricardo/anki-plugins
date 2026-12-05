@@ -78,6 +78,15 @@
             </script>
         </div>
 
+        <div>
+            <label>Long hint (issue #177): </label>
+            <input type="text" id="typeans5" style="width: 150px;"
+                placeholder="__ shoes and __ coat" /> (her shoes and coat)
+            <script type="text/javascript">
+                setUpFillBlankListener('her shoes and coat', 5)
+            </script>
+        </div>
+
         <div style="background-color: #F5F5F5; margin-top: 30px;">
             <button onclick="disableInstantFb()">Disable Instant Feedback</button>
             <button onclick="ignoreCaseOnFeedback()">Ignore case</button>
@@ -90,6 +99,22 @@
 
         <div id="dvResponse" style="margin-top: 20px;">
         </div>
-        
+
+        <script type="text/javascript">
+            // Reports current rendered widths - handy to check autoGrow behaviour
+            $(() => {
+                setTimeout(() => {
+                    const report = [];
+                    for (let i = 0; i < 6; i++) {
+                        const el = document.getElementById('typeans' + i);
+                        if (el) {
+                            report.push('#typeans' + i + ' width=' + el.offsetWidth);
+                        }
+                    }
+                    $('#dvResponse').text(report.join(' | '));
+                }, 400);
+            });
+        </script>
+
     </body>
 </html>

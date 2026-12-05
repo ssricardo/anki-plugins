@@ -115,3 +115,10 @@
 * Fix cleaning context up
   * To Avoid running the addon in cards that it's not used (related to issue #163)
 * Add a margin between a wrong answer and the expected one (besides adding the typed value as a on-mouse-over hint)
+
+*26.12-1* | 05/12/2026
+
+* Input box now grows as you type, when the typed answer surpasses the initial width (issue #173 - thanks @tekboart, PR #174)
+* Distinct input sizes now have proper CSS widths (`ftb-xs`/`ftb-sm`/`ftb-md`/`ftb-lg`/`ftb-xl`), proportional to the cloze/hint length (thanks @tekboart, PR #175)
+* Input box pre-grows to fully display long hints (placeholders), adapting to the actual rendered font (issue #177)
+* Fix `autoGrow` initialization: no longer depends on `document.body` being available at script load time (broke when the script was loaded from `<head>`)

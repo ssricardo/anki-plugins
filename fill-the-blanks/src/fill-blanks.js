@@ -120,13 +120,18 @@ function enableAsianChars() {
 // --------------- AutoGrow Input Box as you type ------------------
 
 const autoGrow = (() => {
-    const measurer = document.createElement("span");
-    measurer.style.position = "absolute";
-    measurer.style.visibility = "hidden";
-    measurer.style.whiteSpace = "pre";
-    document.body.appendChild(measurer);
+    // Created lazily on first use: document.body may not exist yet when this
+    // script is loaded (e.g. from <head>), which would break the whole file
+    let measurer = null;
 
     function measure(input, text) {
+        if (!measurer) {
+            measurer = document.createElement("span");
+            measurer.style.position = "absolute";
+            measurer.style.visibility = "hidden";
+            measurer.style.whiteSpace = "pre";
+            document.body.appendChild(measurer);
+        }
         const style = window.getComputedStyle(input);
         measurer.style.font = style.font;
         measurer.textContent = text || "";
@@ -140,18 +145,26 @@ const autoGrow = (() => {
         input.dataset.baseWidth = baseWidth;
         input.style.width = baseWidth + "px";
 
-        input.addEventListener("input", () => {
-            const typedWidth = measure(input, input.value);
+        const resizeToContent = () => {
+            // While the field is empty the placeholder (hint) is what gets
+            // displayed, so keep it fully visible as well (issue #177)
+            const content = input.value ? input.value : (input.placeholder || "");
+            const contentWidth = measure(input, content);
 
             // Adjust input box width based on typed content
-            if (typedWidth >= baseWidth) {
-                input.style.maxWidth = typedWidth + "px";
-                input.style.width = typedWidth + "px";
+            if (contentWidth >= baseWidth) {
+                input.style.maxWidth = contentWidth + "px";
+                input.style.width = contentWidth + "px";
             } else {
                 input.style.maxWidth = baseWidth + "px";
                 input.style.width = baseWidth + "px";
             }
-        });
+        };
+
+        // Pre-grow to fit the hint/placeholder, in case it is wider than the class width
+        resizeToContent();
+
+        input.addEventListener("input", () => resizeToContent());
     }
 
     return { attach };
