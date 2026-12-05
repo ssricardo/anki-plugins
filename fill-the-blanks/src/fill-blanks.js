@@ -21,6 +21,12 @@ function checkFieldValue(reference, fieldIndex, event) {
     let previous = field.data('lastValue');
 
     if (suggestNextCharacter(field, current, reference, event)) {
+        // The value was changed programmatically (hint): record it, refresh
+        // the feedback and resize the box, as no 'input' event was fired
+        current = field.val().trim();
+        applyInstantFeedback(field, current, reference);
+        updateTypedValue(fieldIndex);
+        autoGrow.resize(field[0]);
         return;
     }
 
@@ -29,6 +35,11 @@ function checkFieldValue(reference, fieldIndex, event) {
         return;
     }
 
+    applyInstantFeedback(field, current, reference);
+    updateTypedValue(fieldIndex);
+}
+
+function applyInstantFeedback(field, current, reference) {
     cleanUpView(field);
 
     if (current == '' ) {
@@ -56,7 +67,6 @@ function checkFieldValue(reference, fieldIndex, event) {
         }
     }
     field.data('lastValue', current);
-    updateTypedValue(fieldIndex);
 }
 
 function cleanUpView(field) {
@@ -70,13 +80,19 @@ function suggestNextCharacter(field, current, reference, event) {
         return false;
     }
 
-    if ((event.key === "?" && event.ctrlKey) || (isMacOS() && event.metaKey && event.shiftKey && event.key === '/')) {
-        let nextChar = reference.charAt(current.length);
-        field.val(current + nextChar);
-        return true;
+    // On macOS the hint is Command+Shift+H: macOS owns Command+Shift+/
+    // (Command+Shift+?) for opening the Help menu, which swallowed the
+    // first press of the old shortcut (issue #167)
+    const hintRequested = (event.key === "?" && event.ctrlKey) ||
+        (isMacOS() && event.metaKey && event.shiftKey && (event.key === 'h' || event.key === 'H'));
+
+    if (!hintRequested) {
+        return false;
     }
 
-    return false;
+    let nextChar = reference.charAt(current.length);
+    field.val(current + nextChar);
+    return true;
 }
 
 function isMacOS() {
@@ -138,36 +154,36 @@ const autoGrow = (() => {
         return measurer.offsetWidth;
     }
 
-    function attach(input) {
+    function resize(input) {
         // This width is set by a css class, e.g., ftb-lg, defined in handler.py
-        const baseWidth = input.offsetWidth;
+        const baseWidth = Number(input.dataset.baseWidth) || input.offsetWidth;
 
-        input.dataset.baseWidth = baseWidth;
-        input.style.width = baseWidth + "px";
+        // While the field is empty the placeholder (hint) is what gets
+        // displayed, so keep it fully visible as well (issue #177)
+        const content = input.value ? input.value : (input.placeholder || "");
+        const contentWidth = measure(input, content);
 
-        const resizeToContent = () => {
-            // While the field is empty the placeholder (hint) is what gets
-            // displayed, so keep it fully visible as well (issue #177)
-            const content = input.value ? input.value : (input.placeholder || "");
-            const contentWidth = measure(input, content);
-
-            // Adjust input box width based on typed content
-            if (contentWidth >= baseWidth) {
-                input.style.maxWidth = contentWidth + "px";
-                input.style.width = contentWidth + "px";
-            } else {
-                input.style.maxWidth = baseWidth + "px";
-                input.style.width = baseWidth + "px";
-            }
-        };
-
-        // Pre-grow to fit the hint/placeholder, in case it is wider than the class width
-        resizeToContent();
-
-        input.addEventListener("input", () => resizeToContent());
+        // Adjust input box width based on typed content
+        if (contentWidth >= baseWidth) {
+            input.style.maxWidth = contentWidth + "px";
+            input.style.width = contentWidth + "px";
+        } else {
+            input.style.maxWidth = baseWidth + "px";
+            input.style.width = baseWidth + "px";
+        }
     }
 
-    return { attach };
+    function attach(input) {
+        input.dataset.baseWidth = input.offsetWidth;
+        input.style.width = input.dataset.baseWidth + "px";
+
+        // Pre-grow to fit the hint/placeholder, in case it is wider than the class width
+        resize(input);
+
+        input.addEventListener("input", () => resize(input));
+    }
+
+    return { attach: attach, resize: resize };
 })();
 
 // ------------------------------------

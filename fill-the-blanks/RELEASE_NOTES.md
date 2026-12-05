@@ -122,3 +122,6 @@
 * Distinct input sizes now have proper CSS widths (`ftb-xs`/`ftb-sm`/`ftb-md`/`ftb-lg`/`ftb-xl`), proportional to the cloze/hint length (thanks @tekboart, PR #175)
 * Input box pre-grows to fully display long hints (placeholders), adapting to the actual rendered font (issue #177)
 * Fix `autoGrow` initialization: no longer depends on `document.body` being available at script load time (broke when the script was loaded from `<head>`)
+* Mac shortcut for "show next character" is now `Command+Shift+H`, replacing `Command+Shift+/` which macOS owns for the Help menu (issue #167 - thanks @patrickfatrick for testing the new combo)
+* Characters filled by the hint are now recorded in the typed answer, reflected in the instant feedback and the box size (answers could be recorded stale when the hint was used right before Enter)
+* Clearing a field now records the empty answer (previously the previous value could still be submitted)

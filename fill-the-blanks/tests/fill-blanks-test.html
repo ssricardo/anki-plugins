@@ -30,6 +30,18 @@
             cleanUpTypedWords();
             console.log('Words after clearing: ' + typedWords.length);
             prepareTypedWords(4);
+
+            // Manual test helper: simulates the Mac hint shortcut (Cmd+Shift+H)
+            // on whichever input field currently has focus
+            function simulateHint() {
+                const el = document.activeElement;
+                if (!el || !el.id || el.id.indexOf('typeans') !== 0) {
+                    alert('Focus an input field first');
+                    return;
+                }
+                el.dispatchEvent(new KeyboardEvent('keyup',
+                    { key: 'h', metaKey: true, shiftKey: true, bubbles: true }));
+            }
         </script>
     </head>
 
@@ -91,6 +103,7 @@
             <button onclick="disableInstantFb()">Disable Instant Feedback</button>
             <button onclick="ignoreCaseOnFeedback()">Ignore case</button>
             <button onclick="ignoreAccentsOnFeedback()">Ignore accents</button>
+            <button onclick="simulateHint()">Simulate hint (Cmd+Shift+H)</button>
         </div>
 
         <div style="margin-top: 30px;">
