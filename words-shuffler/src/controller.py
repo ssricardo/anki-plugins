@@ -7,6 +7,7 @@
 instance = None
 
 import os
+import json
 from .shuffler_handler import ShufflerHandler
 from .config import ConfigService, ConfigKey 
 
@@ -92,11 +93,15 @@ class Controller:
             for css in Controller.cssStyles:
                 addStylesJs = """
                     var prStyle = `{}`;
-    
+
                     $(prStyle).appendTo('body');
                     """.format('<style type="text/css">' + css + '</style>')
 
                 self._mw.reviewer.web.eval(addStylesJs)
+
+            # configuration made available to the injected scripts (see config.md)
+            self._mw.reviewer.web.eval(
+                "var WS_FEEDBACK_BREAK = '%s';" % ConfigService.getFeedbackBreakMode())
 
             for js in Controller.jsList:
                 self._mw.reviewer.web.eval("""
@@ -116,10 +121,13 @@ class Controller:
         self._mw.reviewer.web.evalWithCallback("getResult()", self._handleResponseCb)
 
     def _handleResponseCb(self, val) -> None:
+        if not val:
+            return
+        # results are JSON payloads: json.dumps keeps them valid JS strings
         res = """setTimeout(function() {        
                 setFeedback([%s])
             }, 50);
-        """ % ", ".join(map(lambda v: '"%s"' % v, val))
+        """ % ", ".join(map(json.dumps, val))
         self._mw.reviewer.web.eval(res)
 
     def setupEditorButtons(self, buttons, editor):

@@ -45,7 +45,7 @@
                 <li class="item tk-item">$</li>
                 <li class="item tk-item">]]chars</li>
             </ul>
-            <div class="tk-feedback"></div>
+            <span class="tk-feedback" data-ws="This is a phrase \with . $]]chars"></span>
         </div>
 
         <br />
@@ -63,7 +63,20 @@
                 <li class="item tk-item">with</li>
                 <li class="item tk-item">phrase/</li>
             </ul>
-            <div class="tk-feedback"></div>
+            <span class="tk-feedback" data-ws="This is {{c1::clozeTest}} a bla with phrase"></span>
+        </div>
+
+        <br />
+        <div>
+            <label>Phrase 3 (already in the correct order - should turn green): </label>
+            <input type="hidden" id="originalVal-f3" class="tkOriginalVal" value="Alles gut heute" />
+            <ul id="tkContainer-f3" class="tk-container">
+                <li class="item tk-item">Alles</li>
+                <li class="item tk-item">gut</li>
+                <li class="item tk-item">heute</li>
+            </ul>
+            <span class="tk-feedback" data-ws="Alles gut heute"></span>
+            trailing text... (auto mode: correction stays on this line)
         </div>
 
         <script type="text/javascript">

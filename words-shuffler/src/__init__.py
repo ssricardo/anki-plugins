@@ -2,7 +2,7 @@
 # Module for words-shuffler
 # -------------------------------------------------------------
 
-__version__ = "1.2"
+__version__ = "1.3"
 
 try:
     from .controller import run

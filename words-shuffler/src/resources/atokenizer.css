@@ -1,5 +1,8 @@
 ul.tk-container {
     list-style-type: none;
+    display: inline;
+    margin: 0;
+    padding: 0;
 }
 
 .tk-container li {
@@ -20,7 +23,30 @@ ul.tk-container {
 }
 
 .tk-feedback {
+    display: inline;
     font-size: small;
     opacity: 0.75;
     color: orange;
+}
+
+/* whole sentence in the correct order */
+.tk-feedback.tk-correct {
+    color: green;
+}
+
+.tk-feedback .tk-wrong {
+    color: red;
+    font-weight: bold;
+}
+
+.tk-feedback .tk-check {
+    color: green;
+    font-weight: bold;
+    font-size: 1.1em;
+}
+
+/* correction on its own line, below the sentence (auto / break modes) */
+.tk-feedback.tk-break {
+    display: block;
+    margin-top: 2px;
 }

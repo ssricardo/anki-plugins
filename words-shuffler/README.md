@@ -40,6 +40,17 @@ The current position is market with a `>`. Of course, you can still drag/drop to
 
 On _Show Answer_, your order is shown as well (small text below original). 
 
+> From 1.3
+
+The feedback is now colored, so you tell right away how you did:
+
+* all words in the correct order: the sentence is shown in **green**, with a green check icon in the end;
+* if some words are misplaced: the sentence is shown in orange, and each misplaced word is highlighted in **bold red**.
+
+Also, a `[[ws::]]` area no longer forces a new line: it flows inline with the surrounding text.
+
+The correction starts on a new line below the sentence when the sentence ends its text, and stays on the same line when it is in the middle of a text. That behavior can be changed with the `feedbackLineBreak` setting - see [Configuration](src/config.md).
+
 ### Markup 
 
 To add the add-on markup, you can either: 
