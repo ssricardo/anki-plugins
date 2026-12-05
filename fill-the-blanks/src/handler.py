@@ -163,19 +163,65 @@ def handle_answer(answer: str, card, phase: str) -> str:
     if phase != "reviewAnswer":
         return answer
 
-    soup = BeautifulSoup(answer, 'html.parser')
     field_ctx = None if FieldsContext.entry_number == 0 else FieldsContext
-    span_list = soup.find_all('span', 'cloze')
-
-    if not field_ctx or (len(span_list) != len(field_ctx.answers)):
+    if not field_ctx:
         return answer
 
-    for idx, span in enumerate(span_list):
-        given = field_ctx.answers[idx]
-        expected = _expected_reference_for(idx, span)
-        span.replace_with(_format_field_result(given, expected))
+    soup = BeautifulSoup(answer, 'html.parser')
+    span_list = soup.find_all('span', 'cloze')
+    if not span_list:
+        return answer
+
+    # Pairs each recorded typed answer with its back-side span (issue #172):
+    # spans without a recorded answer (other fields, extra template parts)
+    # stay untouched, instead of cancelling the styling of the whole card
+    for input_idx, span_idx in _pair_answers_with_spans(span_list):
+        given = field_ctx.answers[input_idx]
+        expected = _expected_reference_for(input_idx, span_list[span_idx])
+        span_list[span_idx].replace_with(_format_field_result(given, expected))
 
     return str(soup)
+
+
+def _pair_answers_with_spans(span_list) -> list:
+    """Index pairs (input, span): each recorded answer claims one back-side
+    span. A span is claimed only when its content matches the recorded
+    reference (whitespace-insensitive), so extra spans from other fields or
+    templates never steal a grade; document order breaks ties. A missing
+    reference (degenerate contexts) falls back to the first unclaimed span."""
+    claimed = set()
+    pairs = []
+    span_keys = [_pairing_key(span.get_text()) for span in span_list]
+
+    for input_idx in range(len(FieldsContext.answers)):
+        expected = FieldsContext.expected[input_idx] \
+            if input_idx < len(FieldsContext.expected) else None
+
+        span_idx = -1
+        if expected is not None:
+            expected_key = _pairing_key(expected)
+            for candidate in range(len(span_list)):
+                if candidate not in claimed and span_keys[candidate] == expected_key:
+                    span_idx = candidate
+                    break
+        if span_idx < 0 and expected is None:
+            for candidate in range(len(span_list)):
+                if candidate not in claimed:
+                    span_idx = candidate
+                    break
+        if span_idx < 0:
+            continue
+
+        claimed.add(span_idx)
+        pairs.append((input_idx, span_idx))
+    return pairs
+
+
+def _pairing_key(text: str) -> str:
+    """Whitespace-insensitive form of a cloze's text, used only to locate the
+    matching back-side span (issue #172); grading still uses the stored
+    reference, never this key."""
+    return re.sub(r"\s+", " ", text.replace("\u200b", "")).strip()
 
 
 def _expected_reference_for(idx: int, span) -> str:

@@ -154,6 +154,48 @@ def test_answer_formatted_uses_front_reference():
     assert '<span class="cloze st-ok">bold answer</span>' in res
     assert "st-error" not in res
 
+
+def test_answer_extra_cloze_span_from_other_field():
+    # Issue #172: an extra cloze span on the back (another field with the
+    # same ordinal) must not cancel the styling of the answered blank
+    front = 'A <span class="cloze" data-cloze="double" data-ordinal="3">[...]</span> value'
+    addon_field_filter(front, "Text", "fill-blanks", FilterContext(3))
+    FieldsContext.answers = ["double"]
+
+    back = ('Other field first: <span class="cloze" data-ordinal="3">unrelated</span> '
+            'then main: <span class="cloze" data-ordinal="3">double</span>')
+    res = handle_answer(back, TestCard(), "reviewAnswer")
+
+    assert '<span class="cloze st-ok">double</span>' in res
+    assert '<span class="cloze" data-ordinal="3">unrelated</span>' in res
+
+
+def test_answer_formatted_pairs_despite_extra_span():
+    front = 'X <span class="cloze" data-cloze="bold&nbsp;answer" data-ordinal="3">[...]</span> Y'
+    addon_field_filter(front, "Text", "fill-blanks", FilterContext(3))
+    FieldsContext.answers = ["bold answer"]
+
+    back = ('Extra <span class="cloze" data-ordinal="3">zzz</span> '
+            'main <span class="cloze" data-ordinal="3"><b>bold</b>&nbsp;answer</span> end')
+    res = handle_answer(back, TestCard(), "reviewAnswer")
+
+    assert '<span class="cloze st-ok">bold answer</span>' in res
+    assert '<span class="cloze" data-ordinal="3">zzz</span>' in res
+
+
+def test_answer_duplicate_content_pairs_in_order():
+    front = ('<span class="cloze" data-cloze="json" data-ordinal="1">[...]</span>'
+             ' and <span class="cloze" data-cloze="json" data-ordinal="1">[...]</span>')
+    addon_field_filter(front, "Text", "fill-blanks", FilterContext(1))
+    FieldsContext.answers = ["json", "jsox"]
+
+    back = ('<span class="cloze" data-ordinal="1">json</span>'
+            '<span class="cloze" data-ordinal="1">json</span>')
+    res = handle_answer(back, TestCard(), "reviewAnswer")
+
+    assert res.count('<span class="cloze st-ok">json</span>') == 1
+    assert 'st-error' in res
+
 # --------------------------------- From previous version - tests --------------------------------------------
 
 def test_nocloze():
