@@ -127,6 +127,7 @@ def _setup_anki_integration():
     AnkiInterface.staticReviewer = mw.reviewer
     AnkiInterface.strip_HTML = strip_html
     FieldsContext.ignore_case = ConfigService.read(ConfigKey.IGNORE_CASE, bool)
+    FieldsContext.ignore_accents = ConfigService.read(ConfigKey.IGNORE_ACCENTS, bool)
 
     hooks.field_filter.append(addon_field_filter)
     addHook("showQuestion", on_show_question)

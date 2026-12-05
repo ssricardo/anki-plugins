@@ -125,3 +125,5 @@
 * Mac shortcut for "show next character" is now `Command+Shift+H`, replacing `Command+Shift+/` which macOS owns for the Help menu (issue #167 - thanks @patrickfatrick for testing the new combo)
 * Characters filled by the hint are now recorded in the typed answer, reflected in the instant feedback and the box size (answers could be recorded stale when the hint was used right before Enter)
 * Clearing a field now records the empty answer (previously the previous value could still be submitted)
+* Answer side grades against the same cleaned reference used while typing, instead of re-reading the rendered card text - fixes correct answers marked wrong when the cloze content is formatted (bold/italic, `&nbsp;`, zero-width space) (issue #169)
+* `feedback-ignore-accents` now also applies to the answer-side check, matching the instant feedback (previously only case was considered there)

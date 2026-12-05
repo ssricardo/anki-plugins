@@ -6,10 +6,12 @@
 
 * feedback-ignore-case:
     * When feedback is enabled, it indicates whether to be case sensitive (default) or not
+    * Applies both to instant feedback (while typing) and to the answer-side check
     * Acceptable values: true | false
     
 * feedback-ignore-accents:
     * When feedback is enabled, it indicates whether accents/umlauts (default)  shall be ignore or not
+    * Applies both to instant feedback (while typing) and to the answer-side check
     * Acceptable values: true | false
      
 * experimental-asian-chars:

@@ -104,6 +104,7 @@ A value in the back field upd field upd
 
     FieldsContext.entry_number = 1
     FieldsContext.answers = ["double"]
+    FieldsContext.expected = ["double"]
     res = handle_answer(content, TestCard(), "reviewAnswer")
 
     assert '<span class="cloze st-ok">double</span>' in res
@@ -132,10 +133,26 @@ A value in the back field upd field upd
 
     FieldsContext.entry_number = 1
     FieldsContext.answers = ["something-else"]
+    FieldsContext.expected = ["double"]
     res = handle_answer(content, TestCard(), "reviewAnswer")
 
     assert "st-expected" in res
     assert "st-error" in res
+
+
+def test_answer_formatted_uses_front_reference():
+    # Issue #169: the answer side must grade against the same cleaned
+    # reference the JS instant feedback uses - not against the re-rendered
+    # span text, where bold/italic tags, &nbsp; and formatting survive.
+    front = """Some <span class="cloze" data-cloze="bold&nbsp;answer" data-ordinal="3">[...]</span> here"""
+    addon_field_filter(front, "Text", "fill-blanks", FilterContext(3))
+    FieldsContext.answers = ["bold answer"]
+
+    back = """Some <span class="cloze" data-ordinal="3"><b>bold</b>&nbsp;answer</span> here"""
+    res = handle_answer(back, TestCard(), "reviewAnswer")
+
+    assert '<span class="cloze st-ok">bold answer</span>' in res
+    assert "st-error" not in res
 
 # --------------------------------- From previous version - tests --------------------------------------------
 
@@ -190,6 +207,25 @@ def test_field_result_ignore_case():
     result = _format_field_result('milano', 'Milano')
     assert 'st-error' not in str(result)
     assert 'st-ok' in str(result)
+    FieldsContext.ignore_case = False
+
+
+def test_field_result_ignore_accents():
+    FieldsContext.ignore_accents = True
+    result = _format_field_result('Milano', 'Milàno')
+    assert 'st-ok' in str(result)
+    assert 'st-error' not in str(result)
+    FieldsContext.ignore_accents = False
+
+
+def test_field_result_ignore_case_and_accents():
+    FieldsContext.ignore_case = True
+    FieldsContext.ignore_accents = True
+    result = _format_field_result('MILANO', 'milàno')
+    assert 'st-ok' in str(result)
+    assert 'st-error' not in str(result)
+    FieldsContext.ignore_case = False
+    FieldsContext.ignore_accents = False
 
 
 def test_multiple_with_hint():

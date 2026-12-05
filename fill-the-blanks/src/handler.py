@@ -7,6 +7,7 @@
 
 import os
 import re
+import unicodedata
 from typing import Optional
 
 from bs4 import BeautifulSoup
@@ -29,9 +30,11 @@ currentLocation = os.path.dirname(os.path.realpath(__file__))
 
 class FieldsContext:
     ignore_case = False
+    ignore_accents = False
     currentFirst = None
     entry_number = 0
     answers: list = list()
+    expected: list = list()
 
 
 def addon_field_filter(field_text: str, field_name: str, filter_name: str, ctx) -> str:
@@ -40,6 +43,7 @@ def addon_field_filter(field_text: str, field_name: str, filter_name: str, ctx) 
 
     FieldsContext.entry_number = 0
     FieldsContext.answers.clear()
+    FieldsContext.expected.clear()
 
     rev_card = ctx.card()
     body = BeautifulSoup(field_text, 'html.parser')
@@ -71,9 +75,22 @@ def _apply_typein_value(cloze_value: str, extra_text: Optional[str], field_idx: 
     has_hint = extra_text and extra_text != cloze_value and extra_text != "[...]"
     hint = extra_text.removeprefix("[").removesuffix("]") if has_hint else ""
 
+    _record_expected_reference(field_idx, clean_value)
     elements = _create_fill_elements(field_idx, clean_value, hint)
 
     return elements
+
+
+def _record_expected_reference(field_idx: int, clean_value: str) -> None:
+    """Keeps the exact reference the review screen (JS) compares against, so
+    the answer side grades against the same value (issue #169).
+
+    The browser reads `#ansval` through HTML attribute unescaping, so the
+    stored reference goes through `html.unescape` to match what the JS sees."""
+    expected = FieldsContext.expected
+    if len(expected) <= field_idx:
+        expected.extend([""] * (field_idx + 1 - len(expected)))
+    expected[field_idx] = html.unescape(clean_value)
 
 
 def _clear_correct_value_as_reviewer(text_beautiful_soup: str):
@@ -153,24 +170,52 @@ def handle_answer(answer: str, card, phase: str) -> str:
         return answer
 
     for idx, span in enumerate(span_list):
-        cur_text = span.get_text()
         given = field_ctx.answers[idx]
-        span.replace_with(_format_field_result(given, cur_text))
+        expected = _expected_reference_for(idx, span)
+        span.replace_with(_format_field_result(given, expected))
 
     return str(soup)
+
+
+def _expected_reference_for(idx: int, span) -> str:
+    """Prefers the cleaned reference stored when the question was rendered -
+    the same one the JS instant feedback compares against (issue #169).
+    Falls back to the rendered span text when the context is incomplete."""
+    expected = FieldsContext.expected
+    if idx < len(expected):
+        return expected[idx]
+    return span.get_text()
 
 
 def _format_field_result(given: str, expected: str) -> BeautifulSoup:
     given = given.strip()
     expected = expected.strip()
-    match_ignore_case = FieldsContext.ignore_case and given.lower() == expected.lower()
 
-    if given == expected or match_ignore_case:
+    # Mirrors the JS-side comparison (fill-blanks.js / applyInstantFeedback):
+    # optional case folding, then optional accent stripping, one equality check
+    given_comparison = given
+    expected_comparison = expected
+    if FieldsContext.ignore_case:
+        given_comparison = given_comparison.lower()
+        expected_comparison = expected_comparison.lower()
+    if FieldsContext.ignore_accents:
+        given_comparison = _strip_accents(given_comparison)
+        expected_comparison = _strip_accents(expected_comparison)
+
+    if given_comparison == expected_comparison:
         return BeautifulSoup("<span class='cloze st-ok'>%s</span>" % html.escape(expected), "html.parser")
 
     return BeautifulSoup("<del class='cloze st-error' title='Typed: %s'>%s</del><ins class='cloze st-expected'>%s</ins>" %
                          (html.escape(given), html.escape(given), html.escape(expected)),
                          "html.parser")
+
+
+def _strip_accents(text: str) -> str:
+    """NFD decomposition with combining marks (U+0300-U+036F) removed,
+    without recomposition - same as the normalization on the JS side."""
+    return "".join(
+        ch for ch in unicodedata.normalize("NFD", text)
+        if not ("\u0300" <= ch <= "\u036f"))
 
 
 def getTypedAnswer(_old):
@@ -190,4 +235,5 @@ def _onFillBlankAnswer(val) -> None:
 def cleanup_context(reviewer, card, ease):
     FieldsContext.entry_number = 0
     FieldsContext.answers.clear()
+    FieldsContext.expected.clear()
 
